@@ -70,7 +70,77 @@ function howToQuery(n){
     return HOWTO_WORDS[w.toLowerCase().replace(/[^a-z]/g,"")]||w;
   }).join(" ").replace(/\s+/g," ").trim();
 }
+/* Hand-picked form demos, keyed by normKey so one entry covers the name
+   variants ("DB Rear Laterals" and "Dumbbell Rear Lateral Raise" are one key).
+   Every id here was checked against YouTube's oembed endpoint, which returns
+   the real title and channel, so none of them is a guess. Anything not listed
+   falls through to the search below, so the map can grow a few at a time. */
+var HOWTO_IDS = {
+  "1 arm dumbbell row":                  "LpPh0zzw_8o",   /* How to Do a Perfect One-Arm Dumbbell Row */
+  "45 incline dumbbell pres":            "OC7Qs_SAO2E",   /* How To Do Incline Dumbbell Press Correctly */
+  "back squat":                          "-bJIpOq-LWk",   /* How to do a Barbell Back Squat */
+  "band or cable pushdown":              "IBGvZUzoQiQ",   /* How to Do Tricep Pushdowns Correctly */
+  "barbell back squat":                  "-bJIpOq-LWk",   /* How to do a Barbell Back Squat */
+  "barbell bench pres":                  "CayG6UYqL8g",   /* How to do a Barbell Bench Press */
+  "barbell bent over row":               "Lf4LUL3FeUM",   /* Barbell Bent-Over Row */
+  "barbell curl":                        "oTkpQrzRVRo",   /* How to Do the Barbell Curl: Proper Form in 4 Steps */
+  "barbell overhead pres":               "cGnhixvC8uA",   /* How to do a Barbell Overhead Press */
+  "barbell rdl":                         "C1RXMGHTLJk",   /* How to Do a Romanian Deadlift (RDL) */
+  "barbell romanian deadlift":           "C1RXMGHTLJk",   /* How to Do a Romanian Deadlift (RDL) */
+  "barbell shrug":                       "q4x4syK-eXM",   /* Barbell Shrugs (How To, Grips, Coaching Tips) */
+  "barbell standing overhead pres":      "cGnhixvC8uA",   /* How to do a Barbell Overhead Press */
+  "barbell upright row":                 "MoFCAo_Dzk8",   /* Dumbbell Upright Row */
+  "bench dip":                           "HLQXP1itiUE",   /* Tricep Dips On a Bench */
+  "bench pres":                          "CayG6UYqL8g",   /* How to do a Barbell Bench Press */
+  "cable or band pushdown":              "IBGvZUzoQiQ",   /* How to Do Tricep Pushdowns Correctly */
+  "cable pullover":                      "QZlxP3evaOY",   /* Dumbbell Lat Pullover: How To */
+  "chest supported 2 arm dumbbell row":  "9N-cDFWykcc",   /* Chest Supported Dumbbell Row */
+  "chest supported 2 arm row":           "9N-cDFWykcc",   /* Chest Supported Dumbbell Row */
+  "chest supported dumbbell row":        "9N-cDFWykcc",   /* Chest Supported Dumbbell Row */
+  "chin ups":                            "53kV7Ou7oZo",   /* How to Do Chin Ups */
+  "close stance leg pres":               "uRFWe2nOUjg",   /* Leg Press Machine Tutorial */
+  "deadlift":                            "l5Ckg1lwVgE",   /* The PERFECT Conventional Deadlift (Complete Guide) */
+  "dip":                                 "hsEKg3M45dc",   /* How To Do: Dips (Bench, Parallel Bar, Weighted) */
+  "dip or bench dip":                    "HLQXP1itiUE",   /* Tricep Dips On a Bench */
+  "dumbbell farmer walk":                "D1r4dzFMIsA",   /* Farmer's Walk (Exercise Library) */
+  "dumbbell front raise":                "zkP0MsTcIVU",   /* How To Do A Dumbbell Front Raise */
+  "dumbbell hammer curl":                "zC3nLlEvin4",   /* How To: Dumbbell Hammer Curl */
+  "dumbbell incline":                    "OC7Qs_SAO2E",   /* How To Do Incline Dumbbell Press Correctly */
+  "dumbbell lateral":                    "ssAo_xwFt5c",   /* How to Do Dumbbell Lateral Raises */
+  "dumbbell lateral raise":              "ssAo_xwFt5c",   /* How to Do Dumbbell Lateral Raises */
+  "dumbbell pullover":                   "QZlxP3evaOY",   /* Dumbbell Lat Pullover: How To */
+  "dumbbell rdl":                        "C1RXMGHTLJk",   /* How to Do a Romanian Deadlift (RDL) */
+  "dumbbell rear lateral":               "rnurxazbGHE",   /* Dumbbell Rear Lateral Raise */
+  "dumbbell shrug":                      "xiLT85G_GuU",   /* Dumbbell Shrug (Proper Form) */
+  "dumbbell side lateral":               "ssAo_xwFt5c",   /* How to Do Dumbbell Lateral Raises */
+  "dumbbell upright row":                "MoFCAo_Dzk8",   /* Dumbbell Upright Row */
+  "dumbbell walking lunge":              "3pekGdX2RcU",   /* DB Walking Lunges (Exercise Library) */
+  "e z bar or barbell skullcrusher":     "GaK2da6B2zM",   /* EZ Bar Skull Crushers: How To */
+  "e z bar or straight bar skullcrusher": "GaK2da6B2zM",   /* EZ Bar Skull Crushers: How To */
+  "e z bar skull":                       "GaK2da6B2zM",   /* EZ Bar Skull Crushers: How To */
+  "e z bar skullcrusher":                "GaK2da6B2zM",   /* EZ Bar Skull Crushers: How To */
+  "ez bar skull crusher":                "GaK2da6B2zM",   /* EZ Bar Skull Crushers: How To */
+  "front squat":                         "6PLvU0rjw18",   /* How To Front Squat */
+  "incline dumbbell fly":                "OC7Qs_SAO2E",   /* How To Do Incline Dumbbell Press Correctly */
+  "leg extension":                       "ECt7bZ9zc4c",   /* Seated Leg Extension: How To */
+  "leg pres":                            "uRFWe2nOUjg",   /* Leg Press Machine Tutorial */
+  "lying leg curl":                      "lUH80pneL5w",   /* How to do a Lying Leg Curl */
+  "machine or bodyweight dip":           "hsEKg3M45dc",   /* How To Do: Dips (Bench, Parallel Bar, Weighted) */
+  "one arm dumbbell row":                "LpPh0zzw_8o",   /* How to Do a Perfect One-Arm Dumbbell Row */
+  "rear delt fly":                       "rQhdsa5QdVU",   /* Standing Rear Delt Raise / Reverse Dumbbell Fly */
+  "rope tricep pushdown":                "IBGvZUzoQiQ",   /* How to Do Tricep Pushdowns Correctly */
+  "seated calf raise":                   "I1uQtobaNRQ",   /* Seated Calf Raise */
+  "slow strict chin up":                 "53kV7Ou7oZo",   /* How to Do Chin Ups */
+  "standing calf raise":                 "4HQ8Am9IuME",   /* Standing Calf Raise (Proper Form) */
+  "straight bar curl":                   "oTkpQrzRVRo",   /* How to Do the Barbell Curl: Proper Form in 4 Steps */
+  "tricep pushdown":                     "IBGvZUzoQiQ",   /* How to Do Tricep Pushdowns Correctly */
+  "weighted chin up":                    "qV7vOUcUfD4",   /* How To Do CHIN-UPS: Grip, Weighted Chin-Ups, Programming */
+  "weighted lunge":                      "3pekGdX2RcU",   /* DB Walking Lunges (Exercise Library) */
+  "weighted pull up or chin up":         "qV7vOUcUfD4",   /* How To Do CHIN-UPS: Grip, Weighted Chin-Ups, Programming */
+};
 function howToUrl(n){
+  var id=HOWTO_IDS[normKey(n)];
+  if(id) return "https://www.youtube.com/watch?v="+id;
   return "https://www.youtube.com/results?search_query="+encodeURIComponent(howToQuery(n)+" proper form technique");
 }
 var RM_LABEL={bench:"bench",squat:"back squat",dead:"deadlift"};
@@ -864,10 +934,11 @@ document.addEventListener("visibilitychange",function(){ if(document.visibilityS
 
 
 /* ================= Walkthrough ================= */
-var TOUR_VERSION=3, tourI=0;
+var TOUR_VERSION=4, tourI=0;
 var TOUR=[
   {h:"What's new in Lift Log", p:"New programs, automatic PRs, weights that climb with you, Apple Watch numbers, and a way to see each other's workouts. This takes under a minute.", w:"", view:"log"},
-  {h:"Two new programs", p:"PPL Program 1 and Program 1 (7-day split) are loaded with Week 1 and Week 2. You can repeat the plan you just finished or switch, and each person chooses their own. Old history stays put.", w:"Today, Change program", view:"log"},
+  {h:"Eight programs to pick from", p:"PPL, the 7-day split and the Hypertrophy plan you finished, plus Fit Chic, Hypertrophy, Not 4 the Weak, Gunz and Plump City. You can also load a program from a file. Each person chooses their own and old history stays put.", w:"Today, Change program", view:"log"},
+  {h:"How to do any exercise", p:"Every exercise has a How to button next to its name. Tap it for a form demo on YouTube, so you are never guessing at a movement you have not done before. The big lifts go to a specific video; the rest open a search.", w:"Today, next to any exercise name", view:"log"},
   {h:"Warm-ups, heavy sets and drops", p:"Each exercise now lists every set the plan calls for: W rows are warm-ups, Heavy rows are the top sets, and a triple drop gets three rows so you can log each drop. Tempo and coaching notes sit at the top of the day.", w:"Today", view:"log"},
   {h:"PRs, tracked for you", p:"Every time you save, the app records your heaviest weight on each exercise and the reps you got. A new PR pops up when you save and shows as a small PR tag on the exercise.", w:"PRs tab", view:"prs"},
   {h:"Weights that keep going up", p:"Suggested weights come from your PR and your last session. Hit the top of the rep range on every set and the next suggestion moves up. Tap Fill suggested weights to drop them in.", w:"Today, blue numbers under each target", view:"log"},
