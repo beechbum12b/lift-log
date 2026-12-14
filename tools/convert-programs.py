@@ -28,14 +28,17 @@ import argparse, json, re, sys, collections, unicodedata
 
 RM = {"back squat max": "squat", "bench max": "bench", "deadlift max": "dead"}
 
+# Keyed by the workbook's Program column: (id, short, display name).
 # The app shows blurb followed by its own "N weeks.", and uses `short` in the
-# header and toasts, so these keep both readable. Edit freely.
+# header and toasts, so these keep both readable. Edit freely, EXCEPT the id:
+# sessions store it as `program`, and History and PRs group on it, so changing
+# an id orphans everything already logged against that program.
 OVERRIDE = {
-    "Fit Chic":                     ("fitchic",     "Fit Chic"),
-    "Hypertrophy":                  ("hypertrophy", "Hypertrophy"),
-    "Hypertrophy (not) 4 the Weak": ("not4theweak", "Not 4 the Weak"),
-    "Gunz":                         ("gunz",        "Gunz"),
-    "Plump City":                   ("plumpcity",   "Plump City"),
+    "Fit Chic":                     ("fitchic",     "ChingFit",       "ChingFit"),
+    "Hypertrophy":                  ("hypertrophy", "Hypertrophy",    "Hypertrophy"),
+    "Hypertrophy (not) 4 the Weak": ("not4theweak", "Not 4 the Weak", "Hypertrophy (not) 4 the Weak"),
+    "Gunz":                         ("gunz",        "Gunz",           "Gunz"),
+    "Plump City":                   ("plumpcity",   "Plump City",     "Plump City"),
 }
 SEG = re.compile(r"\s*\|\s*")
 
@@ -145,13 +148,13 @@ def build(rows):
             wk_out.append({"name": "Week %d" % wno, "focus": "", "days": day_out})
 
         ndays = len(wk_out[0]["days"]) if wk_out else 0
-        pid, pshort = OVERRIDE.get(pname, (slug(pname), pname))
+        pid, pshort, pname_out = OVERRIDE.get(pname, (slug(pname), pname, pname))
         labels = [d["title"] for d in wk_out[0]["days"]] if wk_out else []
         named = [l for l in labels if not re.fullmatch(r"Day \d+", l)]
         blurb = (", ".join(named) + ".") if named else ("%d days a week." % ndays)
         out.append({
             "id": pid,
-            "name": pname,
+            "name": pname_out,
             "short": pshort,
             "blurb": blurb,
             "weeks": wk_out,
@@ -193,13 +196,13 @@ def emit_sheet(rows):
         for d in rs:
             weeks.setdefault(int(d["Week"]), collections.OrderedDict()) \
                  .setdefault(int(d["Day"]), []).append(d)
-        pid, pshort = OVERRIDE.get(pname, (slug(pname), pname))
+        pid, pshort, pname_out = OVERRIDE.get(pname, (slug(pname), pname, pname))
         first = weeks[sorted(weeks)[0]]
         labels = [txt(first[k][0]["Day Label"]) for k in sorted(first)]
         named = [l for l in labels if not re.fullmatch(r"Day \d+", l)]
         blurb = (", ".join(named) + ".") if named else ("%d days a week." % len(labels))
         out.append("{id:%s,name:%s,short:%s,blurb:%s,w:[" %
-                   (js_string(pid), js_string(pname), js_string(pshort), js_string(blurb)))
+                   (js_string(pid), js_string(pname_out), js_string(pshort), js_string(blurb)))
         for wno in sorted(weeks):
             out.append(" [")
             for dno in sorted(weeks[wno]):

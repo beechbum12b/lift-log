@@ -937,7 +937,7 @@ document.addEventListener("visibilitychange",function(){ if(document.visibilityS
 var TOUR_VERSION=4, tourI=0;
 var TOUR=[
   {h:"What's new in Lift Log", p:"New programs, automatic PRs, weights that climb with you, Apple Watch numbers, and a way to see each other's workouts. This takes under a minute.", w:"", view:"log"},
-  {h:"Eight programs to pick from", p:"PPL, the 7-day split and the Hypertrophy plan you finished, plus Fit Chic, Hypertrophy, Not 4 the Weak, Gunz and Plump City. You can also load a program from a file. Each person chooses their own and old history stays put.", w:"Today, Change program", view:"log"},
+  {h:"Eight programs to pick from", p:"PPL, the 7-day split and the Hypertrophy plan you finished, plus ChingFit, Hypertrophy, Not 4 the Weak, Gunz and Plump City. You can also load a program from a file. Each person chooses their own and old history stays put.", w:"Today, Change program", view:"log"},
   {h:"How to do any exercise", p:"Every exercise has a How to button next to its name. Tap it for a form demo on YouTube, so you are never guessing at a movement you have not done before. The big lifts go to a specific video; the rest open a search.", w:"Today, next to any exercise name", view:"log"},
   {h:"Warm-ups, heavy sets and drops", p:"Each exercise now lists every set the plan calls for: W rows are warm-ups, Heavy rows are the top sets, and a triple drop gets three rows so you can log each drop. Tempo and coaching notes sit at the top of the day.", w:"Today", view:"log"},
   {h:"PRs, tracked for you", p:"Every time you save, the app records your heaviest weight on each exercise and the reps you got. A new PR pops up when you save and shows as a small PR tag on the exercise.", w:"PRs tab", view:"prs"},

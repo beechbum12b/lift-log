@@ -376,7 +376,7 @@ function fromSheet(d){
 
 /* BEGIN generated from Lift_Log.xlsx */
 var SHEET = [
-{id:"fitchic",name:"Fit Chic",short:"Fit Chic",blurb:"Big Bench Monday, Strong Back Tuesday, Big Squat Thursday, Big Pump Friday.",w:[
+{id:"fitchic",name:"ChingFit",short:"ChingFit",blurb:"Big Bench Monday, Strong Back Tuesday, Big Squat Thursday, Big Pump Friday.",w:[
  [
   {t:"Big Bench Monday",x:[
    ["Back Squat","3 @ 60%, 65%, 70%, 75%","squat",""],
