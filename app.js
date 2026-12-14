@@ -60,6 +60,19 @@ function removeProgram(id){
   lsSet("ll:programs",(lsGet("ll:programs",[])||[]).filter(function(x){ return x.id!==id; }));
   loadPrograms(); clampState(); saveState(); renderAll();
 }
+/* A "How to" link per exercise, built from its name rather than stored, so
+   every program gets one including imported ones, and no link can go stale.
+   Abbreviations are expanded because "DB Rear Laterals" is a poor search. */
+var HOWTO_WORDS={db:"dumbbell", bb:"barbell", ez:"EZ", rdl:"Romanian deadlift",
+  rdls:"Romanian deadlifts", ohp:"overhead press", cg:"close grip"};
+function howToQuery(n){
+  return String(n||"").split(/\s+/).map(function(w){
+    return HOWTO_WORDS[w.toLowerCase().replace(/[^a-z]/g,"")]||w;
+  }).join(" ").replace(/\s+/g," ").trim();
+}
+function howToUrl(n){
+  return "https://www.youtube.com/results?search_query="+encodeURIComponent(howToQuery(n)+" proper form technique");
+}
 var RM_LABEL={bench:"bench",squat:"back squat",dead:"deadlift"};
 function pctMode(ex){ return !!ex.rm && ex.sets.some(function(s){ return s.pct; }); }
 function progById(id){ return PROGRAMS.filter(function(p){ return p.id===id; })[0] || PROGRAMS[0]; }
@@ -327,6 +340,8 @@ function renderWorkout(){
   exs.forEach(function(ex,xi){
     var card=el("div",{cls:"ex"+(ex.ss?" ss":"")});
     var h=el("h3",{},[ex.n]); if(ex.ss) h.appendChild(el("span",{cls:"tag",text:"Superset "+ex.ss}));
+    h.appendChild(el("a",{cls:"howto", href:howToUrl(ex.n), target:"_blank", rel:"noopener noreferrer",
+      "aria-label":"How to do "+ex.n+", opens YouTube", text:"How to"}));
     card.appendChild(h);
     if(ex.choices){
       var sel=el("select",{"data-choice":String(xi),"aria-label":ex.label+" exercise"});
