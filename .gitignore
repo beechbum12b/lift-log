@@ -1,0 +1,4 @@
+# Private program files stay out of the public repo
+*programs.json
+*-programs*.json
+.DS_Store

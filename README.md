@@ -13,6 +13,7 @@ A workout tracker for two people that runs from your phone's home screen.
 - Apple Watch fields (duration, calories, heart rate) on every session.
 - Partner tab and banner: see when the other person logs a workout (needs the sync setup below).
 - Profiles, lb or kg, export and import backups.
+- Import programs: load extra programs from a private file in Settings, Program. Imported programs stay on your devices and never live in this repo.
 
 ## Files
 

@@ -2,7 +2,8 @@
 "use strict";
 
 /* ================= Basics ================= */
-var PROGRAMS = window.LIFT_PROGRAMS || [];
+var BUILTIN = window.LIFT_PROGRAMS || [];
+var PROGRAMS = [];
 var CFG = window.LIFT_CONFIG || {};
 var RIR_HYPER = [3, 2, 1.5, 0.5, 3];
 
@@ -36,6 +37,31 @@ function ago(ts){
   if(s<90) return "just now"; if(s<3600) return Math.round(s/60)+" min ago";
   if(s<86400) return Math.round(s/3600)+" h ago"; return Math.round(s/86400)+" d ago";
 }
+function validProgram(p){
+  return p && typeof p.id==="string" && typeof p.name==="string" && Array.isArray(p.weeks) && p.weeks.length>0 &&
+    p.weeks.every(function(w){ return w && Array.isArray(w.days) && w.days.length>0 && w.days.every(function(d){
+      return d && typeof d.title==="string" && Array.isArray(d.ex) && d.ex.every(function(x){ return x && typeof x.n==="string" && Array.isArray(x.sets); }); }); });
+}
+function loadPrograms(){
+  var extra=(lsGet("ll:programs",[])||[]).filter(validProgram).filter(function(p){ return !BUILTIN.some(function(b){ return b.id===p.id; }); });
+  extra.forEach(function(p){ p.imported=true; if(!p.short) p.short=p.name; if(!p.blurb) p.blurb=""; });
+  PROGRAMS.length=0; BUILTIN.concat(extra).forEach(function(p){ PROGRAMS.push(p); });
+}
+function importPrograms(text){
+  var b; try{ b=JSON.parse(text); }catch(e){ toast("That file isn't a Lift Log program file"); return; }
+  if(!b || b.app!=="lift-log-programs" || !Array.isArray(b.programs)){ toast("That file isn't a Lift Log program file"); return; }
+  var good=b.programs.filter(validProgram); if(!good.length){ toast("No usable programs in that file"); return; }
+  var have=lsGet("ll:programs",[])||[];
+  good.forEach(function(p){ have=have.filter(function(x){ return x.id!==p.id; }); have.push(p); });
+  lsSet("ll:programs",have); loadPrograms(); clampState(); renderAll();
+  toast("Added "+good.length+" program"+(good.length>1?"s":"")+": "+good.map(function(p){ return p.short||p.name; }).join(", "), true);
+}
+function removeProgram(id){
+  lsSet("ll:programs",(lsGet("ll:programs",[])||[]).filter(function(x){ return x.id!==id; }));
+  loadPrograms(); clampState(); saveState(); renderAll();
+}
+var RM_LABEL={bench:"bench",squat:"back squat",dead:"deadlift"};
+function pctMode(ex){ return !!ex.rm && ex.sets.some(function(s){ return s.pct; }); }
 function progById(id){ return PROGRAMS.filter(function(p){ return p.id===id; })[0] || PROGRAMS[0]; }
 
 /* ================= Profiles and state ================= */
@@ -170,12 +196,14 @@ function suggestFor(ex, last, prs){
   var fromPR=false;
   if(pr && pr.e1 && (!est || pr.e1>est)){ est=pr.e1; fromPR=true; }
   var p=curProg(), w=cur.st.week, src="";
-  if(ex.main){
+  if(pctMode(ex)){
     var stored=parseFloat(cur.settings.rm[ex.rm]);
-    var base = stored>0 ? stored : est;
+    var own=!!(ex.main||ex.rmOwn);           // only the lift itself can estimate or outgrow its max
+    var base = stored>0 ? stored : (own?est:null);
     if(!base) return null;
-    if(stored>0 && est && est>stored*1.03) return {main:true, base:stored, outgrown:roundW(est), weights:ex.sets.map(function(s){ return roundW(base*s.pct/100); })};
-    return {main:true, base:base, fromMax:stored>0, weights:ex.sets.map(function(s){ return roundW(base*s.pct/100); })};
+    var out={main:true, base:base, fromMax:stored>0, weights:ex.sets.map(function(s){ return s.pct?roundW(base*s.pct/100):null; })};
+    if(own && stored>0 && est && est>stored*1.03) out.outgrown=roundW(est);
+    return out;
   }
   if(!est) return null;
   if(toppedOut) est*=1.025;
@@ -308,10 +336,10 @@ function renderWorkout(){
     }
     var key=normKey(ex.n), last=lastFor(key), sug=suggestFor(ex,last,prs), pr=prs[key];
     var noteTxt=ex.note||"";
-    if(ex.main){
-      var s0=ex.sets[0];
-      if(sug && sug.base) noteTxt = ex.sets.length+" × "+s0.r+" @ "+s0.pct+"% of "+(sug.fromMax===false?"an estimated ":"your ")+Math.round(sug.base)+" "+cur.settings.units+" max. "+noteTxt;
-      else noteTxt = ex.sets.length+" × "+s0.r+" @ "+s0.pct+"% of your max. Add it in Settings, or log once to get an estimate. "+noteTxt;
+    if(pctMode(ex)){
+      var lab=RM_LABEL[ex.rm]||ex.rm;
+      if(sug && sug.base) noteTxt = "Percentages are of your "+lab+" max ("+Math.round(sug.base)+" "+cur.settings.units+(sug.fromMax===false?", estimated from your log":"")+"). "+noteTxt;
+      else noteTxt = "Add your "+lab+" max in Settings to get target weights. "+noteTxt;
     }
     if(noteTxt) card.appendChild(el("p",{cls:"note",text:noteTxt}));
     if(sug && sug.outgrown) card.appendChild(el("p",{cls:"note up",text:"Your recent sets point to a max of about "+sug.outgrown+" "+cur.settings.units+". Update it in Settings to raise these targets."}));
@@ -321,7 +349,7 @@ function renderWorkout(){
     else if(pr && pr.bwReps) meta.push(el("span",{cls:"prchip"},["PR ", el("b",{text:pr.bwReps+" reps"})]));
     if(meta.length) card.appendChild(el("p",{cls:"last"},meta));
     if(sug && sug.toppedOut) card.appendChild(el("p",{cls:"note up",text:"You hit the top of the rep range last time, so the targets went up."}));
-    else if(sug && sug.fromPR && !ex.main) card.appendChild(el("p",{cls:"note up",text:"Targets are built from your PR."}));
+    else if(sug && sug.fromPR && !pctMode(ex)) card.appendChild(el("p",{cls:"note up",text:"Targets are built from your PR."}));
 
     var g=el("div",{cls:"sets"});
     ["Set","Target",(ex.bw?"+ ":"")+cur.settings.units,"Reps"].forEach(function(t){ g.appendChild(el("span",{cls:"h",text:t})); });
@@ -331,7 +359,7 @@ function renderWorkout(){
       var sw=sug?sug.weights[i]:null;
       g.appendChild(el("span",{cls:"n"+(s.k==="w"?" warm":""),text:setLabel(s,i,ex.sets)}));
       var t=el("span",{cls:"t"+(s.k==="d"?" drop":"")+(s.k==="h"?" heavy":"")+(s.k==="w"?" warm":"")},[
-        (s.k==="w"?"Warm-up ":"")+(s.k==="h"?"Heavy ":"")+(s.k==="d"?"Drop "+s.drop+": ":"")+s.r+(s.extra?", "+s.extra:"")
+        (s.k==="w"?"Warm-up ":"")+(s.k==="h"?"Heavy ":"")+(s.k==="d"?"Drop "+s.drop+": ":"")+s.r+(s.pct?" @ "+s.pct+"%":"")+(s.extra?", "+s.extra:"")
       ]);
       if(sw!=null) t.appendChild(el("span",{cls:"sw",text:"@ "+sw+" "+cur.settings.units}));
       g.appendChild(t);
@@ -457,13 +485,19 @@ function renderPrograms(){
     var isCur=p.id===cur.st.prog;
     var done=cur.sessions.filter(function(s){ return (s.program||"hyper4")===p.id; }).length;
     var box=el("div",{cls:"prog"+(isCur?" cur":"")},[
-      el("div",{cls:"pt"},[el("b",{text:p.name}), isCur?el("span",{cls:"cur",text:"Current · cycle "+cur.st.cycle}):null]),
+      el("div",{cls:"pt"},[el("b",{text:p.name}), p.imported?el("span",{cls:"tag",text:"Imported"}):null, isCur?el("span",{cls:"cur",text:"Current · cycle "+cur.st.cycle}):null]),
       el("p",{text:p.blurb+" "+p.weeks.length+" week"+(p.weeks.length>1?"s":"")+"."+(done?" You've logged "+done+" session"+(done>1?"s":"")+" on it.":"")})
     ]);
     var b;
     if(isCur){ b=el("button",{cls:"btn ghost",type:"button",text:"Restart at Week 1 (new cycle)"}); b.addEventListener("click",function(){ if(confirm("Start "+p.short+" again from Week 1? Your history stays.")) startProgram(p.id,true); }); }
     else { b=el("button",{cls:"btn ghost",type:"button",text:"Switch to this program"}); b.addEventListener("click",function(){ if(confirm("Switch to "+p.short+"? Your history and PRs stay.")) startProgram(p.id,false); }); }
-    box.appendChild(b); root.appendChild(box);
+    box.appendChild(b);
+    if(p.imported && !isCur){
+      var rmv=el("button",{cls:"lnk",type:"button",text:"Remove from this phone"});
+      rmv.addEventListener("click",function(){ if(confirm("Remove "+p.short+" from this phone? Logged sessions stay in History.")) removeProgram(p.id); });
+      box.appendChild(rmv);
+    }
+    root.appendChild(box);
   });
 }
 
@@ -570,7 +604,7 @@ function renderPeople(){
 
 /* ================= Backup ================= */
 function buildBackup(){
-  return { app:"lift-log", version:3, exported:new Date().toISOString(),
+  return { app:"lift-log", version:4, exported:new Date().toISOString(), programs:lsGet("ll:programs",[]),
     profiles:profiles.list.map(function(p){ return { id:p.id, name:p.name, settings:lsGet("ll:p:"+p.id+":settings",{}), state:lsGet("ll:p:"+p.id+":state",null), sessions:lsGet("ll:p:"+p.id+":sessions",[]) }; }) };
 }
 function exportBackup(){
@@ -591,6 +625,11 @@ function importBackup(text){
   var b; try{ b=JSON.parse(text); }catch(e){ toast("That file isn't a Lift Log backup"); return; }
   if(!b || b.app!=="lift-log" || !Array.isArray(b.profiles)){ toast("That file isn't a Lift Log backup"); return; }
   var added=0, people=0;
+  if(Array.isArray(b.programs) && b.programs.length){
+    var have=lsGet("ll:programs",[])||[];
+    b.programs.filter(validProgram).forEach(function(p){ if(!have.some(function(x){ return x.id===p.id; })) have.push(p); });
+    lsSet("ll:programs",have); loadPrograms();
+  }
   b.profiles.forEach(function(ip){
     if(!ip || !Array.isArray(ip.sessions)) return;
     var p=profiles.list.filter(function(x){ return x.id===ip.id; })[0] || profiles.list.filter(function(x){ return x.name.toLowerCase()===String(ip.name||"").toLowerCase(); })[0];
@@ -795,6 +834,11 @@ Array.prototype.forEach.call($("units").children,function(b){ b.addEventListener
 $("save-settings").addEventListener("click",function(){ cur.settings.rm={bench:$("rm-bench").value, squat:$("rm-squat").value, dead:$("rm-dead").value}; saveSettings(); renderWorkout(); toast("Maxes saved"); });
 $("add-person").addEventListener("click",function(){ addProfile($("new-name").value); $("new-name").value=""; });
 $("new-name").addEventListener("keydown",function(e){ if(e.key==="Enter"){ addProfile($("new-name").value); $("new-name").value=""; } });
+$("import-prog-btn").addEventListener("click",function(){ $("import-prog-file").click(); });
+$("import-prog-file").addEventListener("change",function(e){
+  var f=e.target.files&&e.target.files[0]; if(!f) return;
+  var r=new FileReader(); r.onload=function(){ importPrograms(String(r.result)); e.target.value=""; }; r.onerror=function(){ toast("Couldn't read that file"); }; r.readAsText(f);
+});
 $("export").addEventListener("click",exportBackup);
 $("import-btn").addEventListener("click",function(){ $("import-file").click(); });
 $("import-file").addEventListener("change",function(e){
@@ -832,7 +876,7 @@ $("tour-skip").addEventListener("click",closeTour);
 $("replay-tour").addEventListener("click",openTour);
 document.addEventListener("keydown",function(e){ if(e.key==="Escape" && !$("tour").hidden) closeTour(); });
 
-loadProfiles(); loadCurrent(); renderAll(); initSync();
+loadPrograms(); loadProfiles(); loadCurrent(); renderAll(); initSync();
 if(lsGet("ll:tourSeen",0)<TOUR_VERSION) openTour();
 window.__liftlog = { computePRs:computePRs, suggestFor:suggestFor, normKey:normKey, cur:cur, pull:pull };
 })();
