@@ -962,7 +962,29 @@ $("tour-skip").addEventListener("click",closeTour);
 $("replay-tour").addEventListener("click",openTour);
 document.addEventListener("keydown",function(e){ if(e.key==="Escape" && !$("tour").hidden) closeTour(); });
 
+/* Launch animation. iOS cannot animate the home screen icon itself, so the
+   movement happens here instead, the moment the app opens from that icon.
+   Skipped in a browser tab, where it would just be a delay, and skipped for
+   anyone who has asked the system to reduce motion. Tap to cut it short. */
+function runSplash(after){
+  var node=$("splash");
+  var standalone = window.navigator.standalone===true ||
+    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  if(!node || !standalone){ if(node && node.parentNode) node.parentNode.removeChild(node); after(); return; }
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce) node.classList.add("quick");
+  node.hidden=false;
+  var done=false;
+  function finish(){
+    if(done) return; done=true;
+    node.classList.add("out");
+    setTimeout(function(){ if(node.parentNode) node.parentNode.removeChild(node); after(); }, 280);
+  }
+  node.addEventListener("click", finish);
+  setTimeout(finish, reduce ? 300 : 1150);
+}
+
 loadPrograms(); loadProfiles(); loadCurrent(); renderAll(); initSync();
-if(lsGet("ll:tourSeen",0)<TOUR_VERSION) openTour();
+runSplash(function(){ if(lsGet("ll:tourSeen",0)<TOUR_VERSION) openTour(); });
 window.__liftlog = { computePRs:computePRs, suggestFor:suggestFor, normKey:normKey, cur:cur, pull:pull };
 })();

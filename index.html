@@ -69,6 +69,23 @@ select,input[type=number],input[type=text]{background:var(--input);border:1px so
 .ex{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
 .ex.ss{border-left:5px solid var(--blue)}
 .ex h3{font-size:1.35rem;font-weight:700}
+/* Launch animation. Only shown when opened from the home screen, so a browser
+   tab is never delayed by it. One keyframe handles both the pop and the wag,
+   because two animations on the same element fight over transform. */
+#splash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:var(--bg);transition:opacity .26s ease}
+#splash.out{opacity:0;pointer-events:none}
+#splash img{width:108px;height:108px;border-radius:26px;box-shadow:0 10px 26px rgba(24,32,43,.22);animation:splashIn 1s cubic-bezier(.2,.8,.3,1) both}
+#splash .wm{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:800;font-size:2.4rem;letter-spacing:.5px;color:var(--ink);animation:splashRise .45s .2s ease both}
+@keyframes splashIn{
+  0%{opacity:0;transform:scale(.72) rotate(0deg)}
+  45%{opacity:1;transform:scale(1.07) rotate(0deg)}
+  60%{transform:scale(1) rotate(-7deg)}
+  74%{transform:scale(1) rotate(6deg)}
+  87%{transform:scale(1) rotate(-3deg)}
+  100%{opacity:1;transform:scale(1) rotate(0deg)}
+}
+@keyframes splashRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){ #splash img,#splash .wm{animation:none} }
 .howto{float:right;display:inline-flex;align-items:center;gap:6px;font-size:.9rem;font-weight:700;color:#fff;background:var(--blue);border:0;border-radius:999px;padding:7px 14px;margin:0 0 0 10px;text-decoration:none;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .howto::before{content:"\25B6";font-size:.7rem;line-height:1}
 .howto:active{filter:brightness(.92)}
@@ -276,8 +293,13 @@ nav button{white-space:nowrap;position:relative;font-size:.95rem}
   </div>
 </div>
 
+<div id="splash" hidden aria-hidden="true">
+  <img src="splash-dog.jpg" width="324" height="324" alt="">
+  <div class="wm">Lift Log</div>
+</div>
+
 <script src="config.js?v=4"></script>
-<script src="programs.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="programs.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
